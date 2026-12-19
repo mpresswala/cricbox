@@ -11,6 +11,7 @@ from .tables import PlayersTable
 
 from django.db.models import Count, F, Q, Value
 from django.db.models.functions import Concat
+from django.http import Http404
 from django.shortcuts import render
 from django.utils.dateparse import parse_date
 from django.views.generic import TemplateView
@@ -106,15 +107,13 @@ def player_search(request):
     report_results = []
     if query:
         results = (
-            Player.objects
-            .exclude(INVALID_PLAYERS)
+            Player.objects.exclude(INVALID_PLAYERS)
             .annotate(full_name_annotated=Concat("first_name", Value(" "), "last_name"))
             .filter(full_name_annotated__icontains=query)
             .order_by("first_name", "last_name")[:8]
         )
         report_results = (
-            MatchStatistics.objects
-            .select_related("match__opposition")
+            MatchStatistics.objects.select_related("match__opposition")
             .filter(
                 Q(report_headline__icontains=query)
                 | Q(report__icontains=query)
@@ -189,7 +188,10 @@ class ProfileView(TemplateView):
         context = super().get_context_data(**kwargs)
         context["batting"] = BatsmenTable(Batsman.stat_objects.filter(player_id=player_id), exclude="player")
         context["bowling"] = BowlersTable(Bowler.stat_objects.filter(player_id=player_id), exclude="player")
-        context["player"] = Player.objects.filter(id=player_id)[0]
+        player = Player.objects.filter(id=player_id).first()
+        if player is None:
+            raise Http404("No such player")
+        context["player"] = player
         context["match_league"] = list(Match.objects.filter(players__id=player_id, mtype__name="League"))
         context["match_friendly"] = list(Match.objects.filter(players__id=player_id, mtype__name="Friendly"))
         context["match_vpccl"] = list(Match.objects.filter(players__id=player_id, mtype__name="VPCCL"))
@@ -205,15 +207,13 @@ class ProfileView(TemplateView):
 
         # Personal records: best innings with the bat and ball.
         context["best_batting"] = (
-            Batsman.objects
-            .filter(player_id=player_id)
+            Batsman.objects.filter(player_id=player_id)
             .select_related("how_out", "match_statistics__match__opposition")
             .order_by("-runs")
             .first()
         )
         context["best_bowling"] = (
-            Bowler.objects
-            .filter(player_id=player_id)
+            Bowler.objects.filter(player_id=player_id)
             .select_related("match_statistics__match__opposition")
             .order_by("-wickets", "runs")
             .first()
@@ -221,8 +221,7 @@ class ProfileView(TemplateView):
 
         # How this player gets out.
         dismissals = list(
-            Batsman.objects
-            .filter(player_id=player_id)
+            Batsman.objects.filter(player_id=player_id)
             .exclude(how_out__name__in=NON_DISMISSAL_WICKET_TYPES)
             .values(dismissal=F("how_out__name"))
             .annotate(count=Count("id"))

@@ -4,6 +4,8 @@ from player.models import Player
 from .models import Bowler
 from .tables import BowlersTable, BowlerTable
 
+from django.http import Http404
+
 import django_filters
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
@@ -62,6 +64,8 @@ class BowlerView(SingleTableMixin, FilterView):
     def get_context_data(self, **kwargs):
         # Call the base implementation first to get a context
         context = super().get_context_data(**kwargs)
-        full_name = Player.objects.filter(id=self.kwargs.get("id"))[0].full_name
-        context["full_name"] = full_name
+        player = Player.objects.filter(id=self.kwargs.get("id")).first()
+        if player is None:
+            raise Http404("No such player")
+        context["full_name"] = player.full_name
         return context

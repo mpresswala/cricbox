@@ -4,6 +4,7 @@ from player.models import Player
 from .models import Bowler
 
 from django.test import TestCase
+from django.urls import reverse
 
 
 class BowlerStatPropertyTests(TestCase):
@@ -51,3 +52,11 @@ class BowlerStatPropertyTests(TestCase):
         bowler = self._bowler(overs="4.3", runs=27, wickets=3)
         self.assertEqual(bowler.strike_rate, 9)  # 27 balls / 3
         self.assertEqual(bowler.economy, 6)  # 27 runs / (27/6 overs)
+
+
+class BowlerView404Tests(TestCase):
+    """Unknown player ids must 404, not IndexError from queryset[0]."""
+
+    def test_bowler_view_404_for_missing_player(self):
+        response = self.client.get(reverse("bowling-stats-name", args=[99999]))
+        self.assertEqual(response.status_code, 404)

@@ -5,6 +5,7 @@ from .models import Batsman, WicketType
 
 from django.forms.models import modelform_factory
 from django.test import TestCase
+from django.urls import reverse
 
 # Fields the admin inline exposes for a Batsman row.
 BatsmanForm = modelform_factory(
@@ -56,3 +57,11 @@ class BatsmanFormValidationTests(TestCase):
         batsman = form.save()
         self.assertEqual(batsman.runs, 10)
         self.assertEqual(batsman.how_out, self.caught)
+
+
+class BatsmanView404Tests(TestCase):
+    """Unknown player ids must 404, not IndexError from queryset[0]."""
+
+    def test_batsman_view_404_for_missing_player(self):
+        response = self.client.get(reverse("batsman-stats", args=[99999]))
+        self.assertEqual(response.status_code, 404)

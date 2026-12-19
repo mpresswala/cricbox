@@ -44,8 +44,7 @@ class AppearancesFilter(django_filters.FilterSet):
         widget=DatalistTextInput(
             "appearances-player-options",
             lambda: (
-                Player.objects
-                .exclude(INVALID_PLAYERS)
+                Player.objects.exclude(INVALID_PLAYERS)
                 .annotate(full_name=Concat("first_name", V(" "), "last_name"))
                 .order_by("first_name", "last_name")
                 .values_list("full_name", flat=True)
@@ -125,8 +124,7 @@ class AppearancesView(SingleTableMixin, FilterView):
         # SQL) and then blows up the "player-profile" linkify with
         # NoReverseMatch since it has no id to link to.
         queryset = (
-            Match.objects
-            .filter(players__isnull=False)
+            Match.objects.filter(players__isnull=False)
             .values(
                 "players__id",
                 players__full_name=Concat("players__first_name", V(" "), "players__last_name"),

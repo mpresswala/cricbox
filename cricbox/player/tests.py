@@ -182,3 +182,11 @@ class PlayerSearchViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No players or match reports found.")
+
+
+class ProfileView404Tests(TestCase):
+    """Unknown player ids must 404, not IndexError from queryset[0]."""
+
+    def test_profile_view_404_for_missing_player(self):
+        response = self.client.get(reverse("player-profile", args=[99999]))
+        self.assertEqual(response.status_code, 404)
