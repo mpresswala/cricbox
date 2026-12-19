@@ -4,6 +4,7 @@ from opposition.models import Opposition
 from player.models import Player
 from venue.models import Venue
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 
 
@@ -67,7 +68,13 @@ class Match(models.Model):
         return f"London Fields vs {self.opposition} at {self.venue}, {self.date.strftime('%d %b, %Y')}"
 
     def get_absolute_url(self):
-        return f"/season/match/{self.id}"
+        # /season/match/<id>/ expects a MatchStatistics id, not Match.id —
+        # the two tables' PK sequences diverge, so using Match.id here
+        # produced links to the wrong match (or a 404/IndexError).
+        try:
+            return f"/season/match/{self.matchstatistics.id}"
+        except ObjectDoesNotExist:
+            return f"/season/overview/?season={self.season}"
 
 
 class PlayerMatchAttribute(models.Model):

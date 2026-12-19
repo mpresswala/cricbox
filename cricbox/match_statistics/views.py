@@ -14,7 +14,7 @@ from .tables import (
 )
 
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, FloatField, Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.views.generic.base import TemplateView
 
 import django_filters
@@ -120,8 +120,7 @@ class SeasonView(SingleTableMixin, FilterView):
         draw = Count("result", filter=Q(result__name="Drawn"))
 
         return (
-            MatchStatistics.objects
-            .values("match__season")
+            MatchStatistics.objects.values("match__season")
             .annotate(
                 played=Count("match"),
                 won=won,
@@ -152,8 +151,7 @@ class OppositionView(SingleTableMixin, FilterView):
         draw = Count("result", filter=Q(result__name="Drawn"))
 
         return (
-            MatchStatistics.objects
-            .values("match__opposition__name", "match__opposition_id")
+            MatchStatistics.objects.values("match__opposition__name", "match__opposition_id")
             .annotate(
                 played=Count("match"),
                 won=won,
@@ -184,8 +182,7 @@ class VenuesView(SingleTableMixin, FilterView):
         draw = Count("result", filter=Q(result__name="Drawn"))
 
         return (
-            MatchStatistics.objects
-            .values("match__venue__name", "match__venue_id")
+            MatchStatistics.objects.values("match__venue__name", "match__venue_id")
             .annotate(
                 played=Count("match"),
                 won=won,
@@ -204,26 +201,35 @@ class MatchView(MultiTableMixin, TemplateView):
     def get_queryset(self, **kwargs):
         return MatchStatistics.objects.filter(id=self.kwargs.get("id"))
 
+    def get_match_stats(self, **kwargs):
+        # The id in the URL is a MatchStatistics id; any id without a
+        # matching row (e.g. links built from Match.id) must 404, not
+        # IndexError on queryset[0].
+        if getattr(self, "_match_stats", None) is None:
+            match_stats = self.get_queryset(**kwargs).first()
+            if match_stats is None:
+                raise Http404("No statistics for this match")
+            self._match_stats = match_stats
+        return self._match_stats
+
     def get_context_data(self, **kwargs):
         # Call the base implementation first to get a context
         context = super().get_context_data(**kwargs)
-        context["match_stats"] = self.get_queryset(**kwargs)[0]
+        context["match_stats"] = self.get_match_stats(**kwargs)
         return context
 
     def get_tables(self, **kwargs):
-        match_stats = self.get_queryset(**kwargs)
+        match_stats = self.get_match_stats(**kwargs)
         return [
-            BowlingTable(match_stats[0].get_bowlers()),
-            BattingTable(match_stats[0].get_batsman()),
+            BowlingTable(match_stats.get_bowlers()),
+            BattingTable(match_stats.get_batsman()),
         ]
 
 
 def og_match_image(request, id):
     """Generate a simple OG image for a match scorecard."""
     try:
-        ms = MatchStatistics.objects.select_related(
-            "match__opposition", "match__venue", "result"
-        ).get(id=id)
+        ms = MatchStatistics.objects.select_related("match__opposition", "match__venue", "result").get(id=id)
     except MatchStatistics.DoesNotExist:
         return HttpResponse(status=404)
 

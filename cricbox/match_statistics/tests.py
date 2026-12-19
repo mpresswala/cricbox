@@ -54,6 +54,51 @@ class OgImageTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
 
+class MatchViewTests(TestCase):
+    """Scorecard page at /season/match/<MatchStatistics id>/."""
+
+    def setUp(self):
+        self.opposition = Opposition.objects.create(name="View Test CC")
+        self.venue = Venue.objects.create(name="View Ground")
+        self.match = Match.objects.create(
+            date=date(2025, 7, 1),
+            season=2025,
+            opposition=self.opposition,
+            venue=self.venue,
+        )
+        self.ms = MatchStatistics.objects.create(
+            match=self.match,
+            london_fields_score=150,
+            opposition_score=140,
+        )
+
+    def test_match_view_renders_scorecard(self):
+        response = self.client.get(reverse("match-overview", args=[self.ms.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "View Test CC")
+
+    def test_match_view_404_for_missing_stats_id(self):
+        # Regression: unknown ids used to raise IndexError from
+        # queryset[0] instead of returning a clean 404.
+        response = self.client.get(reverse("match-overview", args=[99999]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_match_absolute_url_points_at_stats_row(self):
+        # Regression: Match.get_absolute_url used to embed Match.id, but the
+        # URL is keyed by MatchStatistics.id — a different id space.
+        self.assertEqual(self.match.get_absolute_url(), f"/season/match/{self.ms.id}")
+
+    def test_match_absolute_url_without_stats_resolves(self):
+        bare = Match.objects.create(
+            date=date(2025, 7, 2),
+            season=2025,
+            opposition=self.opposition,
+            venue=self.venue,
+        )
+        response = self.client.get(bare.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+
+
 class SeasonOverviewAutocompleteFilterTests(TestCase):
     def setUp(self):
         self.alpha = Opposition.objects.create(name="Alpha CC")
