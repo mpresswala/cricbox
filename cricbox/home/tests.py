@@ -230,3 +230,17 @@ class OnThisDayTests(TestCase):
             match__date__year__lt=now.year,
         )
         self.assertEqual(matches.count(), 1)
+
+
+class NotFoundPageTests(TestCase):
+    """The cricket 404 page."""
+
+    def test_404_shows_umpires_call(self):
+        response = self.client.get("/this-page-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Umpire", status_code=404)
+        self.assertContains(response, "NOT FOUND", status_code=404)
+
+    def test_404_links_home(self):
+        response = self.client.get("/nope/")
+        self.assertContains(response, 'href="/"', status_code=404)

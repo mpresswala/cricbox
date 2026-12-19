@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>London Fields CC — Umpire's call: NOT FOUND</title>
+    <style>
+        /* Inlined on purpose, same policy as 500.html: this page must render
+           even if static files are missing or misconfigured. */
+        :root {
+            --ink-900: #0f172a;
+            --ink-800: #1e293b;
+            --ink-700: #334155;
+            --ink-400: #9ca3af;
+            --brand-500: #eab308;
+            --brand-600: #ca8a04;
+            --pitch: #d8c39a;
+            --zone-red: #ef4444;
+            --zone-green: #22c55e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #e5e7eb;
+            background: var(--ink-900);
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.9rem 1.5rem;
+            border-bottom: 3px solid var(--brand-500);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            font-size: 0.95rem;
+            color: var(--brand-500);
+            text-transform: uppercase;
+        }
+        header .live {
+            font-size: 0.7rem;
+            color: var(--ink-400);
+            letter-spacing: 0.2em;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        header .live::before {
+            content: "";
+            width: 0.55rem;
+            height: 0.55rem;
+            border-radius: 50%;
+            background: var(--zone-red);
+            animation: blink 1.2s steps(2, start) infinite;
+        }
+        @keyframes blink { to { visibility: hidden; } }
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 2rem 1.25rem;
+            width: 100%;
+            max-width: 60rem;
+            margin: 0 auto;
+        }
+        /* --- the third-umpire board --- */
+        .board {
+            width: 100%;
+            border: 2px solid var(--ink-700);
+            border-radius: 0.75rem;
+            background: #0b1120;
+            box-shadow: 0 0 0 6px var(--ink-800), 0 18px 50px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+        }
+        .board-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.7rem 1.2rem;
+            background: var(--ink-800);
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--ink-400);
+        }
+        .board-top .reviews {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+        .chop {
+            width: 0.9rem;
+            height: 0.9rem;
+            border-radius: 3px;
+            border: 1px solid var(--ink-700);
+            background: transparent;
+        }
+        .chop.used { background: var(--zone-red); opacity: 0.45; }
+        .verdict {
+            padding: 1.5rem 1.25rem 0.25rem;
+            text-align: center;
+        }
+        .verdict .call-label {
+            font-size: 0.85rem;
+            letter-spacing: 0.35em;
+            text-transform: uppercase;
+            color: var(--ink-400);
+        }
+        .verdict .call {
+            font-size: clamp(2.2rem, 7vw, 4.2rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: var(--zone-red);
+            text-shadow: 0 0 30px rgba(239, 68, 68, 0.45);
+            margin: 0.3rem 0 0.2rem;
+        }
+        .verdict .sub {
+            font-family: "Courier New", monospace;
+            font-size: 0.95rem;
+            color: var(--brand-500);
+            letter-spacing: 0.1em;
+        }
+        .track-wrap {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 0;
+            border-top: 1px solid var(--ink-700);
+        }
+        .track { position: relative; background: #0b1120; }
+        .track svg { display: block; width: 100%; height: auto; }
+        .readout {
+            border-left: 1px solid var(--ink-700);
+            padding: 1rem 1.2rem;
+            font-family: "Courier New", monospace;
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            color: var(--ink-400);
+        }
+        .readout b { color: #e5e7eb; font-weight: 700; }
+        .readout .hit { color: var(--zone-red); }
+        /* --- scorecard row --- */
+        .scorecard {
+            width: 100%;
+            background: var(--ink-800);
+            border: 1px solid var(--ink-700);
+            border-radius: 0.6rem;
+            overflow-x: auto;
+        }
+        .scorecard h2 {
+            margin: 0;
+            padding: 0.7rem 1.1rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--brand-500);
+            border-bottom: 1px solid var(--ink-700);
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 0.9rem;
+            min-width: 42rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.55rem 1.1rem;
+            border-bottom: 1px solid var(--ink-700);
+            white-space: nowrap;
+        }
+        th {
+            font-size: 0.7rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--ink-400);
+        }
+        tr.last td { border-bottom: none; }
+        td.out { color: var(--zone-red); font-style: italic; }
+        /* --- one-liner --- */
+        .quip {
+            max-width: 40rem;
+            text-align: center;
+            font-size: 1.05rem;
+            line-height: 1.55;
+            color: var(--ink-400);
+            min-height: 3rem;
+        }
+        .quip strong { color: #e5e7eb; }
+        /* --- buttons --- */
+        .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
+        a.button {
+            display: inline-block;
+            padding: 0.65rem 1.4rem;
+            border-radius: 0.45rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+        a.button:active { transform: translateY(1px); }
+        a.primary { background: var(--brand-500); color: var(--ink-900); }
+        a.primary:hover { background: var(--brand-600); }
+        a.ghost { border: 1px solid var(--ink-700); color: #e5e7eb; }
+        a.ghost:hover { background: var(--ink-800); }
+        footer {
+            text-align: center;
+            padding: 1.1rem;
+            font-size: 0.8rem;
+            color: #6b7280;
+            border-top: 1px solid var(--ink-800);
+        }
+        @media (max-width: 48rem) {
+            .track-wrap { grid-template-columns: 1fr; }
+            .readout { border-left: none; border-top: 1px solid var(--ink-700); flex-direction: row; flex-wrap: wrap; gap: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <span>London Fields CC &mdash; Third Umpire</span>
+        <span class="live">Reviewing</span>
+    </header>
+
+    <main>
+        <section class="board" aria-label="DRS review result">
+            <div class="board-top">
+                <span>Review: visiting side &middot; No. 404</span>
+                <span class="reviews">Reviews remaining:
+                    <span class="chop used"></span><span class="chop used"></span>
+                    <b style="margin-left:0.35rem;color:#e5e7eb">0</b>
+                </span>
+            </div>
+            <div class="verdict">
+                <div class="call-label">Umpire&rsquo;s call</div>
+                <div class="call">NOT FOUND</div>
+                <div class="sub">Ball tracking: misses the stumps by 404&nbsp;mm</div>
+            </div>
+            <div class="track-wrap">
+                <div class="track">
+                    <svg viewBox="0 0 400 260" role="img" aria-label="Ball tracking graphic: the ball missing the stumps">
+                        <!-- pitch -->
+                        <rect x="0" y="0" width="400" height="260" fill="#0b1120"/>
+                        <polygon points="150,260 250,260 225,60 175,60" fill="#d8c39a" opacity="0.28"/>
+                        <line x1="200" y1="260" x2="200" y2="60" stroke="#0b1120" stroke-width="2" opacity="0.6"/>
+                        <!-- stumps -->
+                        <g fill="#e5e7eb">
+                            <rect x="186" y="46" width="5" height="40"/>
+                            <rect x="197.5" y="46" width="5" height="40"/>
+                            <rect x="209" y="46" width="5" height="40"/>
+                            <rect x="184" y="42" width="11" height="4"/>
+                            <rect x="205" y="42" width="11" height="4"/>
+                        </g>
+                        <!-- bail popping off for comedy -->
+                        <rect x="220" y="30" width="14" height="4" fill="#eab308" transform="rotate(28 220 30)"/>
+                        <!-- tracking line: full toss of a URL that sails past -->
+                        <path id="trackpath" d="M 40 220 Q 150 210 200 150 T 372 66"
+                              fill="none" stroke="#ef4444" stroke-width="3"
+                              stroke-dasharray="7 7" stroke-linecap="round"/>
+                        <!-- ball -->
+                        <circle r="7" fill="#eab308" stroke="#7f1d1d" stroke-width="1.5">
+                            <animateMotion dur="2.2s" repeatCount="indefinite" rotate="0">
+                                <mpath href="#trackpath"/>
+                            </animateMotion>
+                        </circle>
+                        <!-- margin callout -->
+                        <line x1="372" y1="66" x2="372" y2="86" stroke="#9ca3af" stroke-width="1"/>
+                        <text x="300" y="30" fill="#9ca3af" font-size="12" font-family="monospace">404mm</text>
+                        <text x="30" y="248" fill="#9ca3af" font-size="11" font-family="monospace">pitched where you typed it</text>
+                        <text x="252" y="112" fill="#ef4444" font-size="11" font-family="monospace">off the page!</text>
+                    </svg>
+                </div>
+                <div class="readout">
+                    <span>Decision on field: <b>404 &mdash; OUT</b></span>
+                    <span>Hawk-Eye confidence: <b class="hit">100%</b></span>
+                    <span>Vertical bounce: <b>irrelevant, no page</b></span>
+                    <span>Arrow: <b>&#8599; over the pavilion</b></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="scorecard" aria-label="How you got out">
+            <h2>Scorecard &mdash; your innings at this URL</h2>
+            <table>
+                <thead>
+                    <tr><th>Batter</th><th>Mode of dismissal</th><th></th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>S/R</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>You</td>
+                        <td class="out">b. Typo, c. URL, st. Missing Page</td>
+                        <td></td><td>0</td><td>1</td><td>0</td><td>0</td><td>0.00</td>
+                    </tr>
+                    <tr class="last">
+                        <td>Extras</td>
+                        <td colspan="7">4 wides (the link was never on the venue map), 0 leg byes, 1 no-ball (you clicked it twice)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <p class="quip" id="quip" aria-live="polite">&nbsp;</p>
+
+        <nav class="actions" aria-label="Recovery links">
+            <a class="button primary" href="/">Back to the pavilion</a>
+            <a class="button ghost" href="/season/overview/">Season overview</a>
+            <a class="button ghost" href="/players/">Players</a>
+        </nav>
+    </main>
+
+    <footer>&copy; London Fields Cricket Club &middot; 404 spectators witnessed this dismissal. None of them clapped.</footer>
+
+    <script>
+        // Rotating one-liners — different joke on every visit, so regulars
+        // get a fresh dismissal. Kept in vanilla JS: no static deps.
+        (function () {
+            var quips = [
+                "That one is <strong>GONE</strong>. Over the pavilion, across Mare Street, into a Greggs.",
+                "The groundsman inspected the area. <strong>There is no page here.</strong> Suspected foul weather.",
+                "This link has <strong>retired hurt</strong> mid-over. Hamstring. No substitute fielder available for this URL.",
+                "Rain stops play. The covers are on. The scorer has gone to the <strong>Duke of Wellington</strong>.",
+                "The umpire is consulting the third umpire. The third umpire has <strong>gone home</strong>.",
+                "Wide. No — <strong>illegal delivery</strong>. The URL wandered down the leg side into the Thames.",
+                "Not out. Not in. <strong>Not here.</strong> The ball simply left the field of play.",
+                "The batsman refused to walk, but the page has left the crease on its own accord.",
+                "Tried to review it, but we're fresh out of <strong>DRS, DNS and common sense</strong>.",
+                "You're <strong>dear to us, but you're gone</strong>. That's cricket."
+            ];
+            var el = document.getElementById("quip");
+            if (el) { el.innerHTML = quips[Math.floor(Math.random() * quips.length)]; }
+        })();
+    </script>
+</body>
+</html>
